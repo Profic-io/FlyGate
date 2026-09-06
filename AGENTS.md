@@ -32,6 +32,26 @@ Na prática: não codifique premissa de que quem chama é a Proficio, não use e
 
 ---
 
+---
+
+## Quem consome, e o que isso exige do protocolo
+
+A **Proficio** (`proficio.com.br`) é um marketplace brasileiro de serviços locais que conecta clientes a profissionais, e está construindo um módulo de gestão para empresas. Dentro dele existe um módulo de **presença digital**: analisa a situação de um negócio no Google, explica o que está errado e ajuda o dono a corrigir.
+
+O FlyGate é a peça que roda **do lado do cliente** nesse desenho. A Proficio é a primeira plataforma a consumi-lo — não a dona (ver invariante 3).
+
+Duas decisões de produto dela impõem requisitos ao protocolo. Elas não são negociáveis do lado de cá porque outras plataformas terão a mesma necessidade:
+
+**1. Toda operação de escrita precisa de uma contraparte que não escreve.**
+O modelo é *propor → o dono entende e aprova → aplicar*, nunca automático. Então cada operação que altera algo no Google precisa existir também em modo **preview**: recebe a mudança pretendida, devolve o diff antes/depois, e **não aplica nada**. Sem isso a plataforma não tem o que mostrar na tela de aprovação.
+
+**2. Toda operação precisa ser auditável e reversível.**
+Quem aprovou, quando, o que mudou, e como desfazer. O dono do negócio tem que conseguir ver o que foi feito na conta dele — inclusive por um consultor terceiro agindo em nome da empresa.
+
+Some-se um requisito de segurança que nasce daqui: operações perigosas (mudar nome/endereço/categoria no Perfil da Empresa, trocar nameserver, excluir propriedade do Analytics) precisam ser **identificáveis pelo protocolo**, para que o consumidor consiga avisar antes de agir. A avaliação de risco é determinística, por tabela — nunca julgamento de modelo.
+
+---
+
 ## Repositório público — Apache 2.0
 
 Tudo aqui é lido por qualquer pessoa. **Não coloque neste repositório:** preço, margem, percentual de comissão, modelo comercial, dado de cliente, credencial, nome de cliente real, ou qualquer coisa de roadmap interno da plataforma consumidora. Esse material vive no repositório privado da Proficio.
