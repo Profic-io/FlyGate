@@ -1,25 +1,37 @@
-# CakePHP 3
+/vendor/
+composer.lock
 
-/vendor/*
-/config/app.php
+# Configuração e segredo — o FlyGate custodia credencial OAuth do cliente.
+# Nada de credencial versionada, nunca.
+.env
+.env.*
+!.env.example
+/config/local.php
+*.pem
+*.key
 
-/tmp/cache/models/*
-!/tmp/cache/models/empty
-/tmp/cache/persistent/*
-!/tmp/cache/persistent/empty
-/tmp/cache/views/*
-!/tmp/cache/views/empty
-/tmp/sessions/*
-!/tmp/sessions/empty
-/tmp/tests/*
-!/tmp/tests/empty
+# Dados por tenant e artefatos de build
+/data/
+*.sqlite
+*.sqlite3
+*.db
+/build/
+/public/dist/
 
-/logs/*
-!/logs/empty
+# Cache e log
+/cache/
+/tmp/
+/logs/
+*.log
 
-# CakePHP 2
+# Ferramentas
+/.php-cs-fixer.cache
+/.phpunit.result.cache
+/.phpstan.cache
 
-/app/tmp/*
-/app/Config/core.php
-/app/Config/database.php
-/vendors/*
+# Editor / SO
+/.idea/
+/.vscode/
+*.swp
+.DS_Store
+Thumbs.db
