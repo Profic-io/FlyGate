@@ -4,7 +4,7 @@ Registro das decisões técnicas do FlyGate, com o **motivo** de cada uma e as *
 
 > **Origem:** conversa exploratória fundador × IA em **2026-09-06**, revisada e ampliada em **2026-09-07**. Nada foi implementado ainda. As decisões de **produto** que motivaram estas escolhas vivem no repositório privado `Profic-io/proficio-webapp`, em `phases/p6-presenca-digital-flygate.md`; a numeração `D-n` é **compartilhada entre os dois arquivos** — `D-21` significa a mesma decisão nos dois lados.
 
-> **`[!]` Numeração a conferir:** `D-32` a `D-56` foram atribuídos a partir do maior número em uso **neste** arquivo. Antes de considerar definitivos, verificar o maior `D-n` em uso em `Profic-io/proficio-webapp` e renumerar se houver colisão.
+> **Numeração conferida em 2026-09-07:** o maior `D-n` em uso no repositório da plataforma era `D-31`, o mesmo ponto deste arquivo. `D-32` a `D-56` foram atribuídos sem colisão.
 
 ## Marcação
 
