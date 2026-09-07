@@ -81,7 +81,19 @@ O contexto da Proficio **não** é visível a partir deste diretório. Referênc
 
 - Decisões de produto (repo privado): `Profic-io/proficio-webapp` → `phases/p6-presenca-digital-flygate.md`
 
-O esquema de numeração é **compartilhado entre os dois repositórios**: `D-21` significa a mesma decisão nos dois lados. Ao criar uma decisão nova, verifique o maior número em uso nos dois arquivos.
+O esquema de numeração é **compartilhado entre os dois repositórios**: `D-21` significa a mesma decisão nos dois lados, e o número é globalmente único.
+
+Para que continue assim sem exigir coordenação, cada lado tem uma **faixa reservada**:
+
+| Faixa | Quem aloca |
+|---|---|
+| `D-1` a `D-31` | legado compartilhado — significam o mesmo nos dois lados, não realocar |
+| `D-32` em diante | **FlyGate** (este repositório) |
+| `D-1000` em diante | plataforma consumidora, para decisões novas dela |
+
+Ao criar uma decisão aqui, use o próximo número livre a partir de `D-32` — sem precisar consultar o outro repositório. Para citar uma decisão de produto da plataforma, use o código (`D-1042`) **sem reproduzir o conteúdo**.
+
+A faixa existe porque a checagem é assimétrica: do lado da plataforma dá para ler este repositório, que é público; o contrário não é verdade.
 
 ## Marcação das decisões
 
