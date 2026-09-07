@@ -17,6 +17,8 @@ Foi desenhado para hospedagem compartilhada barata — o cenário real do pequen
 | 🏛️ | **[Arquitetura](./docs/arquitetura.md)** | quem quer entender **o que é e como se encaixa** — contexto, contêiner e componente, no modelo C4, com diagramas |
 | 🧭 | **[Decisões](./docs/decisoes.md)** | quem quer saber **por que assim** — cada decisão com o motivo e as alternativas descartadas |
 | 🔬 | **[Processo](./docs/processo.md)** | quem quer ver **como o desenho foi feito** — o método, os erros de raciocínio e o que os derrubou |
+| 🎨 | **[Temas](./docs/temas.md)** | quem vai **escrever um tema** — formato, registro, ciclo de validação, e como anotar HTML que já existe |
+| 🔌 | **[Protocolo](./docs/protocolo/)** | quem vai **implementar um consumidor** — escopo do contrato (ainda não especificado) |
 
 O terceiro é incomum e proposital: o FlyGate foi desenhado numa conversa entre desenvolvedor
 e IA, e as premissas falsas que orientaram o desenho por um tempo estão versionadas junto

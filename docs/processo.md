@@ -104,6 +104,48 @@ não por IP**. E se funcionasse seria evasão de cota, com risco de suspensão.
 
 ---
 
+## 🔄 Duas coisas que só apareceram tarde
+
+Nem todo aprendizado é erro. Estes dois só ficaram visíveis muitas rodadas depois da decisão
+que os produziu — e é justamente por isso que valem registro.
+
+### A restrição que virou viabilizador
+
+`D-21` proibiu código arbitrário em template por um motivo defensivo: o processo custodia o
+refresh token do Google, e componente malicioso não derruba um site, exfiltra credencial.
+Na hora, isso pareceu **perda de expressividade** — a ideia original era permitir classes PHP
+no estilo de componentes React.
+
+Muito depois, ao desenhar uma loja de temas vendida por terceiros, a conta virou: se tema
+fosse classe PHP, um mercado de temas seria um canal de ataque de cadeia de suprimentos
+apontado para centenas de credenciais do Google. **A restrição de segurança é o que torna o
+modelo de negócio possível.** Tema declarativo instalável de estranho é aceitável; tema
+executável, não — em nenhuma hipótese.
+
+> 💡 **A lição:** restrição bem escolhida não é só custo defensivo. Vale reexaminar as
+> antigas quando o produto crescer, porque algumas viram habilitador — e você não vai
+> perceber sozinho se só olhar para elas como limitação.
+
+### A pergunta de fora que salvou o produto
+
+O desenho de temas estava fechado e coerente quando o desenvolvedor perguntou, de passagem:
+*"não podemos esquecer que rotas existem."*
+
+Isso expôs uma dependência fatal que ninguém tinha visto: se o **tema** definisse as URLs,
+comprar um template novo mudaria todos os endereços do site e **destruiria o ranqueamento
+acumulado do cliente**. Uma loja de temas em que trocar de tema custa o SEO não é um produto,
+é uma armadilha — e o desenho inteiro estava a caminho disso.
+
+A correção foi uma linha (`D-49`: a URL pertence ao modelo, nunca ao tema), mas só porque
+apareceu antes de existir código.
+
+> 💡 **A lição:** o desenho estava internamente consistente, e consistência interna não detecta
+> premissa faltante. O que quebrou o laço fechado foi uma pergunta de um ângulo que não estava
+> na conversa. Vale provocar isso de propósito — inclusive perguntando à IA *"o que esta
+> decisão quebra que ainda não discutimos?"*.
+
+---
+
 ## ✅ O que a IA fez bem
 
 Registrado com o mesmo cuidado, porque um curso que só mostra falha ensina a coisa errada:
