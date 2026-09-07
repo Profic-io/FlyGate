@@ -113,6 +113,22 @@ flowchart TB
 | 📜 `auditoria.jsonl` | Append-only, sobrevive a banco corrompido | toda operação sensível | `D-36` |
 | 🔑 Ignição | Caminho do banco, chave mestra, id da instância | no bootstrap | `D-36` |
 
+### Como uma requisição é resolvida
+
+O servidor web tenta o disco primeiro; só o que não existe como arquivo chega ao PHP (`D-50`).
+
+| Rota | Quem responde |
+|---|---|
+| `/`, `/produtos/{slug}/` | 📄 arquivo estático |
+| `/produtos/pagina/2/` | 📄 arquivo estático pré-gerado |
+| `/busca?q=…`, filtros | ⚙️ ilha no runtime, `noindex` |
+| `/api/…` — estoque, CEP | ⚙️ ilha no runtime |
+| `POST /formulario/…` | ⚙️ runtime: encaminha, não grava |
+| `/s/…` | ⚙️ proxy de medição |
+
+A esmagadora maioria do tráfego nunca toca PHP — é o que torna a densidade da hospedagem
+compartilhada possível e o que mantém a superfície de ataque pequena.
+
 **Por que builder e runtime são separados** (`D-35`): têm orçamentos opostos. O builder pode
 custar segundos e dezenas de MB, roda offline sobre dado confiável. O runtime responde à
 internet aberta e precisa bootar em quase nada. Tratar os dois com o mesmo framework

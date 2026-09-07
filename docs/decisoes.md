@@ -4,7 +4,7 @@ Registro das decisões técnicas do FlyGate, com o **motivo** de cada uma e as *
 
 > **Origem:** conversa exploratória fundador × IA em **2026-09-06**, revisada e ampliada em **2026-09-07**. Nada foi implementado ainda. As decisões de **produto** que motivaram estas escolhas vivem no repositório privado `Profic-io/proficio-webapp`, em `phases/p6-presenca-digital-flygate.md`; a numeração `D-n` é **compartilhada entre os dois arquivos** — `D-21` significa a mesma decisão nos dois lados.
 
-> **`[!]` Numeração a conferir:** `D-32` a `D-46` foram atribuídos a partir do maior número em uso **neste** arquivo. Antes de considerar definitivos, verificar o maior `D-n` em uso em `Profic-io/proficio-webapp` e renumerar se houver colisão.
+> **`[!]` Numeração a conferir:** `D-32` a `D-51` foram atribuídos a partir do maior número em uso **neste** arquivo. Antes de considerar definitivos, verificar o maior `D-n` em uso em `Profic-io/proficio-webapp` e renumerar se houver colisão.
 
 ## Marcação
 
@@ -127,6 +127,8 @@ Tratar os dois com o mesmo framework é o erro clássico: ou o build fica anêmi
 
 Consequência prática: o builder precisa ser **incremental e retomável**. Hospedagem compartilhada mata processo por `max_execution_time`, e um catálogo grande não constrói em 30 segundos — o build é fatiado numa fila (`D-36`) drenada por cron, com tarefa idempotente, porque cron em hospedagem barata dispara duas vezes.
 
+E há um **segundo motivo, independente do primeiro**: saber *o que* regerar. Mudou o preço de um produto, regera a ficha dele e as listagens onde aparece; mudou o rodapé, regera tudo. Sem grafo de dependência, "incremental" vira apenas "rebuild completo picotado" — resolve o timeout e não resolve eficiência nenhuma. O grafo sai de graça da declaração `requer:` de `D-48`, que existe por outro motivo.
+
 ### `D-21` `[F]` — Template e componente são declarativos, nunca código arbitrário
 
 A ideia original era permitir classes PHP (escritas por script, por IA ou por devs terceiros) no estilo de componentes React, para comportamentos de exibição.
@@ -231,7 +233,9 @@ Painel de gestão            →  build  →  HTML estático + CDN
 
 É o que alimenta dado estruturado de produto, rich results e o feed do Merchant Center — os três sofrem se o preço só chega por JS. Trocou preço, republica; publicação é barata (`D-20`).
 
-Só o que é intrinsecamente dinâmico vira **ilha**: estoque em tempo real, carrinho, busca. Isso é pouco PHP no FlyGate, não um CMS inteiro.
+Só o que é intrinsecamente dinâmico vira **ilha**: estoque em tempo real, busca. Isso é pouco PHP no FlyGate, não um CMS inteiro.
+
+O padrão tem nome — *islands architecture*, o mesmo de Astro e Eleventy: página estática com pontos isolados de JavaScript, em vez de um aplicativo inteiro no cliente.
 
 ### `D-27` `[P]` — Nunca tocar em dado de cartão
 
@@ -265,6 +269,120 @@ Sem custo de SEO: as páginas que ranqueiam continuam estáticas no domínio pri
 Vídeo restrito segue o mesmo princípio: o FlyGate nunca guarda nem proxia os bytes; a plataforma emite URL assinada de curta duração e o navegador busca direto. É uma exceção deliberada ao first-party — ele importa para dado e medição, não para bytes de mídia, e proxiar vídeo mataria a hospedagem compartilhada.
 
 Formulário de contato, se existir, posta no FlyGate, que encaminha pelo lado servidor e **não grava em caso de sucesso**.
+
+---
+
+## Apresentação, temas e rotas
+
+### `D-47` `[F]` — Quatro níveis de integração, explícitos
+
+A camada de apresentação pode vir de origens muito diferentes — tema escrito para o FlyGate, HTML pronto que o cliente já tinha, build de uma ferramenta externa, ou site que mora fora. Fingir que são equivalentes engana o cliente. São **níveis**, e cada um declara o que garante:
+
+| Nível | O FlyGate recebe | Garante | Não garante |
+|---|---|---|---|
+| **0 · Só proxy** | nada — o site mora fora | proxy first-party, dados do Google, diagnóstico | nada da apresentação |
+| **1 · Estático hospedado** | HTML pronto | publicação, rollback, CDN, Web Vitals | dado não entra no HTML |
+| **2 · HTML anotado** | HTML + marcação | catálogo dinâmico, dado estruturado, Merchant | troca de tema é manual |
+| **3 · Tema nativo** | árvore declarativa | tudo, incluindo troca de tema e loja | precisa estar no formato |
+
+**O nível 0 existe de propósito.** Hospedar site e proxiar o Google são funções separáveis — a arquitetura já as separa em contêineres distintos (`D-35`). Um cliente pode instalar o FlyGate só pelo proxy e manter o site onde quiser, inclusive numa ferramenta de IA que ele já gosta. Isso derruba a barreira de adoção quase a zero, e reconhece uma realidade: ferramenta de fazer site tem dez concorrentes novos por ano; proxy first-party com credencial do dono não tem.
+
+**Diagnóstico em vez de recusa.** O FlyGate verifica se o conteúdo indexável está no HTML publicado — se o preço não está lá, `D-26` foi quebrado, e com ele dado estruturado, feed do Merchant e ranqueamento. A verificação é determinística: abrir o arquivo e procurar. Quando falha, o FlyGate **aceita e reporta** em vez de bloquear: *"seu site não tem conteúdo no HTML, e isso o torna invisível para o Google"* é exatamente o que a plataforma consumidora existe para dizer.
+
+**Sobre JavaScript de terceiro:** `D-21` **não** o proíbe. `D-21` proíbe código de terceiro no processo que guarda o token. React roda no navegador do visitante. E como `D-37` tirou área logada e dado pessoal do domínio do cliente, não há o que exfiltrar ali. Foi `D-37` que tornou este nível aceitável.
+
+### `D-48` `[F]` — Um contrato, várias superfícies
+
+O que o FlyGate executa é sempre a mesma **árvore declarativa** (`D-21`). O que muda é a superfície em que o autor escreve. Duas, para começar:
+
+**Dialeto nativo** — para quem começa do zero. Parece template comum e compila para a árvore:
+
+```html
+<article class="card">
+  <h3>{{ produto.nome }}</h3>
+  <p class="preco">{{ produto.preco | moeda }}</p>
+</article>
+```
+
+**HTML anotado** — para quem já tem o site pronto e bonito. Não se converte: **anota-se.**
+
+```html
+<div class="grid" data-fg-lista="produtos">
+  <article class="card" data-fg-item>
+    <h3 data-fg="produto.nome">Disjuntor 20A</h3>
+    <p  data-fg="produto.preco|moeda">R$ 24,90</p>
+  </article>
+</div>
+```
+
+O builder toma o primeiro `data-fg-item` como molde, clona por produto e descarta o exemplo. **Todo o resto do HTML passa intacto**, e o conteúdo de exemplo continua servindo de fallback visual. O documento segue sendo HTML válido: abre no navegador, um designer edita, uma IA edita.
+
+`moeda` e `redimensionar` **não são escritos pelo autor** — são nomes do registro em allowlist do FlyGate. O autor invoca, nunca implementa.
+
+**Toda página e componente declara o que consome** (`requer: { produto: Produto }`). A declaração existe por segurança — o template só enxerga o que pediu — e paga uma segunda conta: é o grafo de dependência do build incremental (`D-35`).
+
+**Por que isso funciona para IA, e é o ponto que justifica o formato:** a superfície é **finita e descritível**. "Escreva PHP" é um espaço infinito onde um modelo inventa uma função que não existe e ninguém descobre até produção. "Monte uma árvore com estes nomes" é um espaço fechado, publicado como catálogo legível por máquina, e o validador reprova antes de qualquer coisa rodar. **A segurança não vem de confiar no autor; vem de o artefato ser conferível.** Vale igual para IA e para dev humano cansado — e é a mesma tese de `D-46`.
+
+**O dado nunca é gravado dentro do HTML.** O export externo é entrada, o publicado é saída, e cada publicação reinjeta o dado a partir do `content.sqlite`. Rodar de novo o build externo, trocar de ferramenta ou perder o artefato não perde produto nenhum: ele nunca esteve lá. O que pode quebrar é a anotação, se a marcação mudar — e aí o preview de `D-39` avisa *"0 produtos seriam inseridos"* antes de publicar, não depois.
+
+### `D-49` `[F]` — O modelo é dono da estrutura; o tema é dono da aparência
+
+Consequência que só apareceu quando as rotas entraram na conversa, e é pré-requisito para tudo no nível 3:
+
+> **A URL pertence ao modelo de conteúdo, nunca ao tema.**
+
+Se o tema decidisse os endereços, trocar de template mudaria todas as URLs do site e **destruiria o ranqueamento acumulado do cliente**. Uma loja de temas em que comprar um tema novo custa o SEO não é um produto, é uma armadilha.
+
+Então: o modelo diz que produto mora em `/produtos/{slug}`; o tema diz apenas como a página se parece. Trocar tema muda pixel, nunca endereço.
+
+Três mecanismos que decorrem:
+
+- 🔗 **Slug é dado replicado**, vem da plataforma. Não é derivado do título no build — senão corrigir um erro de digitação no nome mudaria a URL.
+- ↩️ **Mudou slug, emite 301.** O FlyGate mantém o mapa de redirecionamento e o materializa no build, em `.htaccess` ou equivalente da hospedagem.
+- 🗺️ **Sitemap, canonical e paginação** saem do modelo, não do tema.
+
+O modelo é **versionado**, com um conjunto padrão de **regiões nomeadas**. Tema declara a versão que consome e as regiões que usa; região que o tema novo não conhece degrada em silêncio em vez de perder configuração. É isso que faz a troca ser indolor.
+
+**Troca de tema é plan/apply** (`D-39`) com rollback (`D-43`): pré-visualiza, mostra o diff, aplica, desfaz se ficou feio. O mecanismo já existe.
+
+**Instalação de tema de origem externa** exige validação — componente inexistente, helper fora do registro, capacidade não atendida (tema de loja em instância sem catálogo) reprovam antes de instalar. Nenhuma origem é privilegiada no protocolo (`D-30`).
+
+E o que torna uma loja de temas viável, em uma frase: **`D-21` é o que a permite existir.** Se tema fosse classe PHP, um mercado de temas seria um canal de ataque de cadeia de suprimentos apontado para centenas de credenciais do Google. Tema declarativo não tem onde esconder exfiltração — o pior tema possível faz um site feio.
+
+### `D-50` `[F]` — Roteamento: o arquivo resolve primeiro, o PHP pega o que sobra
+
+O servidor web tenta o disco antes de qualquer coisa; só o que não existe como arquivo chega ao runtime. A esmagadora maioria do tráfego nunca toca PHP.
+
+| Rota | Quem responde |
+|---|---|
+| `/`, `/produtos/disjuntor-20a/` | arquivo estático |
+| `/produtos/pagina/2/` | arquivo estático **pré-gerado** |
+| `/busca?q=…`, filtros | ilha, no runtime, `noindex` |
+| `/api/…` — estoque, CEP | ilha, no runtime |
+| `POST /formulario/…` | runtime: encaminha, não grava |
+| `/s/…` | proxy de medição |
+
+**Paginação é pré-gerada; busca e filtro são ilha.** Não é preferência técnica, é SEO: página de paginação é URL legítima, com produtos únicos, que deve existir no disco e se autocanonicalizar. Combinação de filtro, não — geraria explosão de URLs quase idênticas, queimando orçamento de rastreamento e criando conteúdo duplicado.
+
+**Parâmetro de GET nunca muda o arquivo servido.** Se um parâmetro mudaria o conteúdo indexável, ele deveria ser uma rota pré-gerada.
+
+**POST é permitido, e é sempre encaminhamento ou consulta — nunca persistência.** Formulário de contato, CEP, cálculo de frete. Preserva a invariante de `D-37`. Três coisas vêm junto e não são opcionais:
+
+- 🚫 **Sem buffer em caso de falha.** Plataforma fora do ar, o POST devolve erro e o site oferece o caminho de WhatsApp (`D-28`). Bufferizar significaria dado pessoal em repouso aqui, e a invariante *"nenhum dado pessoal repousa no FlyGate"* vale mais que a conveniência — invariante absoluta se audita, invariante com exceção não.
+- 🐌 **Limite de taxa obrigatório.** Endpoint POST em site estático é alvo de spam. Os contadores são operacionais, não dado de visitante, e ficam em `runtime.sqlite` junto com os de `D-44`.
+- 🛡️ **Verificação de origem** e desafio antisspam fornecido pela plataforma.
+
+**Uma página só, sem rotas, é legítimo** — e o diagnóstico aponta o custo: *"seu site tem 1 URL; seus 40 produtos não têm página própria e não podem ranquear individualmente."*
+
+### `D-51` `[F]` — Fronteira do SEO: estrutural aqui, estratégico na plataforma
+
+| Aqui — o FlyGate **garante** | Na plataforma — ela **decide** |
+|---|---|
+| URL estável, 301, sitemap, canonical | palavra-chave e intenção |
+| paginação, dado estruturado, feed do Merchant | o que escrever, que produto destacar |
+| conteúdo presente no HTML, Core Web Vitals | análise de concorrente, calendário |
+
+As duas metades precisam uma da outra e nenhuma substitui a outra. Se o FlyGate opinar sobre conteúdo, vira ferramenta de marketing de um consumidor específico e perde a neutralidade de `D-30`. Se ele não garantir a estrutura, nenhuma estratégia funciona — e o diagnóstico da plataforma acabaria acusando o próprio servidor, que é o problema de `P-4`.
 
 ---
 
