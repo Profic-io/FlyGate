@@ -2,7 +2,13 @@
 
 Framework PHP para hospedar o site de uma empresa e servir de **proxy first-party** entre plataformas externas e as APIs do Google (Perfil da Empresa, Search Console, Analytics, Merchant Center, Ads).
 
-> **Estado: pré-implementação.** Não existe código ainda. Este repositório hoje contém apenas o registro de decisões de arquitetura: **[`docs/decisoes.md`](./docs/decisoes.md)** — leia antes de escrever qualquer linha.
+> **Estado: pré-implementação.** Não existe código ainda. O que este repositório contém é o desenho:
+>
+> - **[`docs/arquitetura.md`](./docs/arquitetura.md)** — o que é e como se encaixa (C4, níveis 1 a 3). **Comece por aqui.**
+> - **[`docs/decisoes.md`](./docs/decisoes.md)** — por que assim, com as alternativas descartadas. **Leia antes de escrever qualquer linha.**
+> - **[`docs/processo.md`](./docs/processo.md)** — como o desenho foi feito, incluindo os erros de raciocínio corrigidos.
+>
+> Ao propor algo, verifique se já foi analisado e rejeitado — e cite a decisão pelo código (`D-21`).
 
 ---
 

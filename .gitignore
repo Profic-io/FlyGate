@@ -1,5 +1,8 @@
 /vendor/
-composer.lock
+
+# composer.lock é VERSIONADO de propósito. O FlyGate é aplicação distribuída
+# que custodia credencial OAuth: sem o lock não se responde "esta CVE afetou
+# quais instalações?". Ver D-42.
 
 # Configuração e segredo — o FlyGate custodia credencial OAuth do cliente.
 # Nada de credencial versionada, nunca.
