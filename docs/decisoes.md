@@ -4,7 +4,7 @@ Registro das decisões técnicas do FlyGate, com o **motivo** de cada uma e as *
 
 > **Origem:** conversa exploratória fundador × IA em **2026-09-06**, revisada e ampliada em **2026-09-07**. Nada foi implementado ainda. As decisões de **produto** que motivaram estas escolhas vivem no repositório privado `Profic-io/proficio-webapp`, em `phases/p6-presenca-digital-flygate.md`; a numeração `D-n` é **compartilhada entre os dois arquivos** — `D-21` significa a mesma decisão nos dois lados.
 
-> **`[!]` Numeração a conferir:** `D-32` a `D-51` foram atribuídos a partir do maior número em uso **neste** arquivo. Antes de considerar definitivos, verificar o maior `D-n` em uso em `Profic-io/proficio-webapp` e renumerar se houver colisão.
+> **`[!]` Numeração a conferir:** `D-32` a `D-56` foram atribuídos a partir do maior número em uso **neste** arquivo. Antes de considerar definitivos, verificar o maior `D-n` em uso em `Profic-io/proficio-webapp` e renumerar se houver colisão.
 
 ## Marcação
 
@@ -386,6 +386,115 @@ As duas metades precisam uma da outra e nenhuma substitui a outra. Se o FlyGate 
 
 ---
 
+## Busca e visibilidade
+
+`D-51` traçou a fronteira: estrutural é garantia do FlyGate, estratégico é decisão da plataforma. Esta seção é o conteúdo do lado de cá.
+
+### `D-52` `[F]` — SEO estrutural é teste de build, não checklist humano
+
+Com build estático (`D-20`), tudo que é estrutural pode ser **emitido e verificado por máquina** antes de o site existir. Deixa de ser lista que alguém confere e vira parte da publicação.
+
+**O que o build emite**, a partir do modelo — nunca do tema (`D-49`):
+
+| Artefato | Observação |
+|---|---|
+| `<title>` e `meta description` | por página; conteúdo vem do modelo |
+| `link rel=canonical` | autocanonical, inclusive nas páginas de paginação |
+| Open Graph e Twitter Card | com imagem dimensionada |
+| `sitemap.xml` | com `lastmod` **verdadeiro**, do `updated_at` do conteúdo — nunca a data do build |
+| `sitemap-imagens.xml` | relevante para comércio com foto de produto |
+| `robots.txt` | inclusive as diretivas de rastreador de IA (`D-53`) |
+| JSON-LD | `D-52.1` abaixo |
+| Mapa de 301 | materializado em `.htaccess` ou equivalente (`D-49`) |
+| Feed do Merchant Center | `D-26` |
+
+**O que o build valida**, com o publish avisando ou bloqueando:
+
+- ❌ página sem `title` ou com `title` duplicado
+- ❌ página sem `h1`, ou com mais de um
+- ❌ imagem sem `alt`, sem `width`/`height`
+- ❌ JSON-LD inválido, ou que não satisfaz os campos obrigatórios do tipo
+- ❌ link interno quebrado, redirecionamento em cadeia, laço de redirecionamento
+- ❌ `canonical` apontando para URL que não existe no build
+- ❌ conteúdo indexável ausente do HTML (`D-47`)
+- ⚠️ `meta description` faltando, duplicada, ou fora de faixa razoável
+
+**Três defeitos de infraestrutura que site estático produz sozinho** e precisam ser tratados no build, não deixados para o servidor:
+
+- 🚫 **Soft 404.** Página inexistente devolvendo `200` com uma tela bonita é o pior caso: o Google indexa lixo. Precisa devolver `404` de verdade, e `410` para o que foi removido de propósito.
+- 🔀 **Canonicalização de host e de barra final.** `www` e sem `www`, `/produtos/x` e `/produtos/x/`, `http` e `https` — escolher uma forma e emitir `301` das outras. Não fazer isso é a origem clássica de conteúdo duplicado.
+- 🔒 **HTTPS obrigatório**, com redirecionamento e HSTS.
+
+#### `D-52.1` — Dado estruturado sai do modelo, validado no build
+
+JSON-LD é o mesmo artefato que serve a busca tradicional e a busca generativa (`D-53`): é o dado do negócio em forma legível por máquina. Sai do modelo de conteúdo, nunca do tema, e é validado contra os campos obrigatórios de cada tipo antes de publicar.
+
+Tipos que importam para o público-alvo: `LocalBusiness` (com `NAP` e horário), `Product` com `Offer` e preço, `Article`, `BreadcrumbList`, `FAQPage`, `Organization`.
+
+**Multi-idioma e `hreflang` não estão previstos** e são mudança do modelo de conteúdo, não do tema.
+
+### `D-53` `[F]` — GEO: o que é estrutural, e o que ainda é especulação
+
+Otimização para busca generativa não é campo assentado. A parte estrutural é sólida; o resto circula como boa prática sem evidência forte, e está marcado como tal.
+
+**O que é sólido, e já foi decidido por outro motivo:**
+
+- 📄 **Conteúdo no HTML, sem depender de JavaScript.** Os rastreadores de IA em geral **não executam JS**. A decisão tomada em `D-26` e `D-47` por causa de dado estruturado e Merchant paga de novo aqui, inteira. É a razão mais forte para não aceitar SPA de conteúdo vazio.
+- 🧱 **Estrutura semântica de verdade** — hierarquia de cabeçalho correta, lista, tabela. Modelos de linguagem fatiam documento em trechos; documento bem estruturado fatia melhor e é citado com mais precisão.
+- 🗂️ **JSON-LD** (`D-52.1`) — é literalmente "dados organizados para a máquina entender rápido".
+- 📅 **Autoria e datas reais** — `datePublished`, `dateModified` verdadeiros, autor identificado. São os sinais estruturais de E-E-A-T que dá para garantir; o resto de E-E-A-T é reputação, e reputação não se emite no build.
+
+**Diretiva de rastreador de IA é escolha explícita do dono.** `GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`, `CCBot`, `Applebot-Extended` e afins entram no `robots.txt` — permitir dá visibilidade em resposta de IA, bloquear protege o conteúdo. Não existe padrão certo: **o FlyGate pergunta e registra**, com o padrão em permitir, porque o cliente deste produto quer ser encontrado.
+
+> ⚠️ **A lista de rastreadores é dado replicado, não código.** Ela muda mais rápido que o ciclo de release, e o parque instalado nunca está atualizado (`D-42`). Vale a regra geral: **o que muda mais rápido que a release é dado, não código** — o mesmo já vale para a tabela de risco de `D-46`.
+
+**Marcado `[?]`, porque pode não sobreviver ao próximo ano:**
+
+- `llms.txt` — convenção emergente, não oficial, adoção incerta. É barato emitir e talvez não sirva para nada.
+- Formato de conteúdo "citável" — resposta direta no começo, FAQ, definição de termo. Plausível, sem evidência sólida, e é conteúdo: **decisão da plataforma, não do FlyGate** (`D-51`).
+- Menção de marca em múltiplas fontes é off-site por definição — não há nada que o FlyGate emita que produza isso.
+
+### `D-54` `[F]` — Consistência entre o site e o Perfil da Empresa
+
+Este é o único item desta seção que **nenhuma outra ferramenta consegue fazer**, e é consequência direta da arquitetura: o FlyGate constrói o site *e* proxia o Perfil da Empresa. Ele tem os dois lados.
+
+Então ele compara e reporta divergência:
+
+| Compara | Contra |
+|---|---|
+| `NAP` — nome, endereço, telefone | o cadastro do Perfil da Empresa |
+| Horário de funcionamento | idem |
+| Categoria e descrição | idem |
+| Produtos do catálogo | feed do Merchant e produtos do Perfil |
+
+`NAP` inconsistente é um dos erros mais comuns e mais caros de SEO local — e é exatamente o público deste produto. Um endereço escrito de duas formas diferentes divide sinais entre duas entidades aos olhos do Google.
+
+A comparação é **determinística e reportada, nunca corrigida sozinha**: alterar nome, endereço ou categoria no Perfil da Empresa é operação perigosa por `D-46`, então entra no fluxo *propor → o dono aprova → aplicar*.
+
+### `D-55` `[F]` — Desempenho é responsabilidade do build
+
+Core Web Vitals é sinal de ranqueamento, e `P-4` já registrou que entregar site lento contradiz vender otimização. Com build estático, quase tudo é decidido no build:
+
+- 🖼️ **Imagem** — `width`/`height` explícitos (é a causa dominante de CLS), formato moderno com fallback, `loading="lazy"` fora da primeira dobra e **nunca** na imagem principal, `fetchpriority` na LCP. O helper `redimensionar` de `D-48` emite dimensão junto, para o autor não ter como esquecer.
+- 🔤 **Fonte auto-hospedada**, com `preload` e `font-display: swap`. Google Fonts é requisição de terceiro — incoerente num projeto cuja tese é first-party, e um salto de conexão a mais no caminho crítico.
+- 🎨 **CSS crítico embutido**, resto adiado. Só é viável porque o build sabe qual página está gerando.
+- 📦 **Ativo com nome derivado do conteúdo** e cache imutável; HTML com cache curto. Compressão pré-gerada no build, não por requisição.
+- 🚫 **Sem JavaScript de terceiro por padrão.** Cada script externo entra como decisão consciente, com o custo medido.
+
+O orçamento é verificado no build: página que ultrapassa o limite de peso ou de requisição gera aviso no preview.
+
+### `D-56` `[F]` — Publicar notifica quem indexa
+
+A publicação já é um evento com momento definido (`D-43`). Encaixar a notificação de indexação nela é quase de graça, e é precisamente o trabalho repetitivo que ninguém faz à mão:
+
+- 📤 **Sitemap enviado ao Search Console** pela API, na credencial do próprio cliente (`D-31`)
+- ⚡ **IndexNow** para os buscadores que o suportam
+- 📥 **Leitura de volta**: erro de cobertura, página excluída, problema de dado estruturado — puxados do Search Console e devolvidos à plataforma como diagnóstico
+
+A leitura de volta é o que fecha o laço: o FlyGate publica, pergunta ao Google o que deu errado, e a plataforma transforma isso em tarefa para o dono. Sem ela, a integração com o Search Console é só um envio de sitemap.
+
+---
+
 ## Credencial Google — o ponto mais delicado do desenho
 
 O modelo `[F]` é: **um projeto Google Cloud e um client ID por cliente**, credencial dele, chamada saindo do servidor dele. Nesse desenho a cota é dele, o IP é dele, e o Google vê N desenvolvedores independentes — que é o que de fato são.
@@ -595,6 +704,8 @@ Nada aqui deve ser tratado como fato — políticas do Google mudam, e o conheci
 - **Allowlist da API do Perfil da Empresa:** processo, prazo e se existe programa de parceiro/plataforma.
 - **Developer token do Google Ads:** requisitos, níveis de acesso, prazo de aprovação.
 - **SQLite sobre NFS** na hospedagem alvo — confiabilidade do locking.
+- **`llms.txt` e formatos "citáveis"** (`D-53`): convenção emergente sem adoção comprovada — reavaliar antes de investir.
+- **Lista de rastreadores de IA** (`D-53`): muda rápido; confirmar o mecanismo de atualização como dado replicado.
 - **Distribuição do `client_secret`** no modo padrão de `D-31`: o que a política do Google permite, e se existe tipo de cliente OAuth sem segredo aplicável ao caso.
 - **Emissão de certificado SSL** para N domínios customizados — limites e automação.
 - **Capacidade atual do FlyGate** de gerar e publicar estático.
