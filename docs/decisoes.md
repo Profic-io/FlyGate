@@ -16,7 +16,7 @@ Registro das decisões técnicas do FlyGate, com o **motivo** de cada uma e as *
 
 ## O que é o FlyGate
 
-Framework PHP para rodar em **hospedagem compartilhada barata**. Hospeda o site/conteúdo da empresa e serve de **proxy first-party**: as credenciais ficam no domínio do cliente, e as chamadas às APIs do Google saem de lá.
+Protocolo com duas implementações (`D-57`): **PHP**, para hospedagem compartilhada barata, e **Cloudflare**, na conta do próprio cliente. Serve o site da empresa, montado pela plataforma (`D-58`), e é **proxy first-party**: as credenciais ficam na infraestrutura do cliente, e as chamadas às APIs do Google saem de lá.
 
 **Modelo de posse `[F]`:** a empresa adquire domínio e hospedagem, instala o FlyGate, e a plataforma consumidora **apenas gerencia aquela instância** — lê dados, analisa, propõe ações. Qualquer outra plataforma que fale o protocolo pode fazer o mesmo, inclusive software local rodando no PC do dono, sem nuvem no meio.
 
@@ -114,6 +114,8 @@ O PHP não desaparece — fica onde é bom: **builder e proxy**, um de cada por 
 **`[?]`** Confirmar se o FlyGate atual consegue gerar e publicar estático ou se só serve em tempo de requisição. Se conseguir, a transição é quase de graça.
 
 ### `D-35` `[F]` — Builder e runtime são dois programas com orçamentos opostos
+
+> **Revista por `D-58` (2026-11-26):** o builder sai do FlyGate e passa a ser da plataforma. Fica o registro do raciocínio.
 
 `D-20` parte o FlyGate em duas aplicações que só compartilham o modelo de dados:
 
@@ -351,6 +353,8 @@ E o que torna uma loja de temas viável, em uma frase: **`D-21` é o que a permi
 
 ### `D-50` `[F]` — Roteamento: o arquivo resolve primeiro, o PHP pega o que sobra
 
+> **Alcance (`D-57`):** só a implementação PHP. Na de Cloudflare, o Pages serve o arquivo e o Worker responde ao resto.
+
 O servidor web tenta o disco antes de qualquer coisa; só o que não existe como arquivo chega ao runtime. A esmagadora maioria do tráfego nunca toca PHP.
 
 | Rota | Quem responde |
@@ -391,6 +395,8 @@ As duas metades precisam uma da outra e nenhuma substitui a outra. Se o FlyGate 
 `D-51` traçou a fronteira: estrutural é garantia do FlyGate, estratégico é decisão da plataforma. Esta seção é o conteúdo do lado de cá.
 
 ### `D-52` `[F]` — SEO estrutural é teste de build, não checklist humano
+
+> **Revista por `D-58` (2026-11-26):** o teste passa a ser obrigação do montador da plataforma; o FlyGate confere o manifesto e a assinatura do artefato.
 
 Com build estático (`D-20`), tudo que é estrutural pode ser **emitido e verificado por máquina** antes de o site existir. Deixa de ser lista que alguém confere e vira parte da publicação.
 
@@ -472,6 +478,8 @@ Então ele compara e reporta divergência:
 A comparação é **determinística e reportada, nunca corrigida sozinha**: alterar nome, endereço ou categoria no Perfil da Empresa é operação perigosa por `D-46`, então entra no fluxo *propor → o dono aprova → aplicar*.
 
 ### `D-55` `[F]` — Desempenho é responsabilidade do build
+
+> **Revista por `D-58` (2026-11-26):** o build agora é da plataforma, e o orçamento de desempenho vai junto.
 
 Core Web Vitals é sinal de ranqueamento, e `P-4` já registrou que entregar site lento contradiz vender otimização. Com build estático, quase tudo é decidido no build:
 
@@ -559,6 +567,8 @@ Três forças concretas justificam, e nenhuma é pureza:
 Dá de graça pré-visualização, auditoria e idempotência, e vale igual para publicar, trocar preço em lote e assumir zona. Aplicar o mesmo plano duas vezes não produz efeito duas vezes.
 
 ### `D-45` `[F]` — Estrutura interna: pipeline no builder, front controller no runtime
+
+> **Revista por `D-58` (2026-11-26):** a parte do builder sai do FlyGate. O front controller continua valendo para a implementação PHP (`D-57`).
 
 Fecha os dois últimos padrões do desenho que apareciam em [`arquitetura.md`](./arquitetura.md) sem decisão escrita.
 
@@ -662,6 +672,67 @@ Aplicar versão nova segue o mesmo princípio: verificar assinatura → conferir
 
 Migração é **expand/contract**, em cadeia ordenada e idempotente aplicada a partir da versão que estiver instalada, seja ela qual for. Duas razões, e as duas são obrigatórias: o parque nunca está atualizado, e o rollback só funciona se o código anterior conseguir rodar contra o schema novo. Nunca escrever migração que só funcione partindo da versão imediatamente anterior.
 
+### `D-57` `[F]` — Duas implementações do mesmo protocolo: PHP e Cloudflare
+
+*2026-11-26.* O FlyGate deixa de ser "um framework PHP" e passa a ser **um protocolo com duas implementações oficiais**, as duas mantidas e funcionando: quem tem hospedagem compartilhada usa a de PHP, quem prefere a conta Cloudflare usa a de Cloudflare. Nenhuma substitui a outra.
+
+| | FlyGate para PHP | FlyGate para Cloudflare |
+|---|---|---|
+| Onde roda | hospedagem compartilhada do cliente | conta Cloudflare do cliente |
+| Serve o site | servidor web (Apache/nginx), arquivo estático | Cloudflare Pages |
+| Proxy | PHP, front controller PSR-15 (`D-45`) | Worker, com Hono |
+| Armazenamento | SQLite por instalação (`D-22`, `D-36`) | SQLite do Durable Object |
+| Token cifrado | envelope + SQLite | envelope + Durable Object; chave mestra em Secret do Worker |
+| Renovação do token sem corrida | transação no SQLite como trava | o Durable Object atende um pedido por vez |
+| Tarefas periódicas | cron | Cron Triggers |
+
+**O que existe uma vez só:** o protocolo (`D-30`), a **suíte de conformidade** e o site publicado (`D-58`). A suíte roda **de fora, pela rede**, contra qualquer implementação: é ela que garante que as duas se comportam igual. Implementação que não passa nela não é FlyGate.
+
+**O que existe duas vezes:** o proxy e o recebimento do site. É a parte pequena. Cada uma segue o mesmo desenho de portas e adaptadores (`D-38`); o núcleo é escrito em cada linguagem, sem tentar compartilhar código entre PHP e TypeScript.
+
+**Nomes.** O projeto e o protocolo são **FlyGate**. As implementações levam o nome de onde rodam: *FlyGate para PHP*, *FlyGate para Cloudflare*. Descartados: "FlyGate Next" (o proxy não é Next, e o nome envelhece se o montador trocar de framework) e "FlyGate Cloud" (soa como serviço hospedado pela plataforma, o contrário do modelo de posse).
+
+**Repositório.** Um só, com pastas por implementação:
+
+```
+FlyGate/
+├── protocolo/       contrato (hoje em docs/protocolo)
+├── conformidade/    testes contra qualquer implementação
+├── php/             nucleo/ portas/ adaptadores/ entrada/
+├── cloudflare/      nucleo/ portas/ adaptadores/ entrada/
+└── docs/            desenho e decisões, comuns às duas
+```
+
+Separar em repositórios só se uma das implementações crescer a ponto de justificar.
+
+**Decisões continuam num arquivo só.** Este `decisoes.md` não é dividido por implementação: duas cópias viram duas verdades. O alcance de cada decisão:
+
+| Alcance | Decisões |
+|---|---|
+| **Todas** | `D-20`, `D-21`, `D-23`–`D-34`, `D-37`, `D-39`–`D-43`, `D-46`–`D-49`, `D-51`–`D-56` |
+| **Princípio comum, mecanismo PHP** | `D-22` e `D-36` (SQLite), `D-38` (portas comuns; "PSR, PDO, sem framework full-stack" é PHP), `D-44` (limitador comum; "em SQLite" é PHP), `D-45` (front controller) |
+| **Só PHP** | `D-50` (roteamento: o arquivo primeiro, o PHP pega o resto) |
+| **Revistas por `D-58`** | `D-35`, `D-45` (parte do builder), `D-52`, `D-55` |
+
+**Por que não Nest (nem framework grande) no Worker.** Depende de APIs do Node que o Worker não tem, estoura o limite de tamanho do plano grátis e pesa na partida, que no Worker se paga a cada pedido frio. É a mesma razão de `D-38`: árvore de dependência no processo que guarda refresh token. Pelo mesmo motivo, as APIs do Google são chamadas com `fetch` sobre a REST, sem a biblioteca `googleapis`.
+
+**A chamada para o Google sai dos IPs da Cloudflare**, compartilhados por muitas contas, e não de um IP do cliente. Não muda nada que importe: a cota é por projeto/client ID, não por IP (`P-1`). O que dá a independência é a credencial e o projeto do cliente (`D-31`), e isso não muda.
+
+**Conexão.** A plataforma chama o FlyGate com pedido assinado (HMAC com carimbo de tempo, contra repetição); pedido sem assinatura é recusado. A resposta volta no mesmo pedido.
+
+### `D-58` `[F]` — A plataforma monta o site; o FlyGate recebe o artefato pronto e o serve
+
+*2026-11-26.* Com duas implementações (`D-57`), manter um montador de site dentro de cada uma seria manter dois motores de tema iguais em duas linguagens, e cada tema novo teria que funcionar nos dois. É aí que uma das versões fica para trás.
+
+**Decisão:** quem monta o site é a **plataforma consumidora**. O FlyGate recebe o **artefato estático pronto e assinado** pelo protocolo e o publica: na de PHP, num diretório novo com troca de ponteiro (`D-43`); na de Cloudflare, por deploy no Pages. O cliente das duas implementações recebe o mesmo site.
+
+- **O protocolo define o formato do artefato** (arquivos, manifesto, assinatura), não a ferramenta que o gera. Cada plataforma escolhe a sua.
+- **O que sai do FlyGate:** o builder de `D-35` e a parte de builder de `D-45`. O FlyGate fica só com o runtime: servir, proxy, ilhas, painel local.
+- **O que muda de lugar, sem perder valor:** os testes de SEO estrutural (`D-52`) e o orçamento de desempenho (`D-55`) passam a ser obrigação do montador da plataforma. O FlyGate ainda confere o manifesto e a assinatura antes de publicar, e recusa artefato inválido.
+- **Temas:** os princípios continuam valendo para qualquer montador (tema declarativo, `D-21`; URL do modelo, `D-49`). O formato `.fg.html` de [`temas.md`](./temas.md) fica registrado como desenho, sem implementação prevista.
+- **Ganho colateral:** acaba o build fatiado por cron na hospedagem compartilhada (`D-35`), que existia para driblar o `max_execution_time`.
+- **Soberania:** igual. Sem plataforma pareada, o site continua no ar com a última publicação, e nada é editado nem remontado, que já era o que o desenho dizia.
+
 ---
 
 ## Premissas corrigidas
@@ -709,6 +780,8 @@ Nada aqui deve ser tratado como fato — políticas do Google mudam, e o conheci
 - **Distribuição do `client_secret`** no modo padrão de `D-31`: o que a política do Google permite, e se existe tipo de cliente OAuth sem segredo aplicável ao caso.
 - **Emissão de certificado SSL** para N domínios customizados — limites e automação.
 - **Capacidade atual do FlyGate** de gerar e publicar estático.
+- **Cloudflare (`D-57`):** Durable Object com SQLite no plano grátis; limite de tamanho do Worker no grátis com o núcleo e os adaptadores do Google; deploy do artefato no Pages pela API com token da conta do cliente, de escopo mínimo; limites de build e de deploy por conta.
+- **Formato do artefato (`D-58`):** manifesto, assinatura e tamanho máximo que caibam nas duas implementações (upload para hospedagem compartilhada e deploy no Pages).
 
 ---
 

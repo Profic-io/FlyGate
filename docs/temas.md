@@ -1,5 +1,7 @@
 # Escrevendo um tema para o FlyGate
 
+> **Revisto por `D-58` (2026-11-26):** o site passou a ser montado pela plataforma, e o FlyGate só recebe o artefato pronto. Este formato (`.fg.html`) fica registrado como desenho, sem implementação prevista. Os princípios (`D-21`, `D-49`) continuam valendo para qualquer montador.
+
 > Guia do autor: dev, designer ou IA. O **porquê** de cada regra daqui está em
 > [`decisoes.md`](./decisoes.md) — principalmente `D-21`, `D-47`, `D-48` e `D-49`.
 >

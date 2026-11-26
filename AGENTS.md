@@ -1,6 +1,6 @@
 # AGENTS.md — FlyGate
 
-Framework PHP para hospedar o site de uma empresa e servir de **proxy first-party** entre plataformas externas e as APIs do Google (Perfil da Empresa, Search Console, Analytics, Merchant Center, Ads).
+Protocolo, com duas implementações oficiais (**PHP** e **Cloudflare**, `D-57`), para servir o site de uma empresa e ser **proxy first-party** entre plataformas externas e as APIs do Google (Perfil da Empresa, Search Console, Analytics, Merchant Center, Ads). O site chega pronto da plataforma (`D-58`).
 
 > **Estado: pré-implementação.** Não existe código ainda. O que este repositório contém é o desenho:
 >
@@ -14,9 +14,9 @@ Framework PHP para hospedar o site de uma empresa e servir de **proxy first-part
 
 ## Três coisas que definem tudo aqui
 
-### 1. O FlyGate roda no servidor do cliente, não no da plataforma
+### 1. O FlyGate roda na infraestrutura do cliente, não na da plataforma
 
-A empresa adquire domínio e hospedagem, instala o FlyGate e **é dona dele**. Quem consome (a Proficio ou qualquer outro) apenas *gerencia* aquela instância remotamente.
+A empresa adquire domínio e hospedagem (ou usa a própria conta Cloudflare), instala o FlyGate e **é dona dele**. Quem consome (a Proficio ou qualquer outro) apenas *gerencia* aquela instância remotamente.
 
 Consequência prática: **é software distribuído, não serviço.** Não existe "deploy" — existe release que N clientes instalam quando quiserem, e versões antigas vão rodar por anos. Nunca assuma que o parque está atualizado, e nunca escreva migração que só funcione partindo da versão anterior.
 
